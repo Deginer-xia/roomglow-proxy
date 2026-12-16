@@ -14,14 +14,13 @@ function roll() {
   if (d !== day) { day = d; counts = new Map(); globalCount = 0; }
 }
 function cors(req, res) {
-  const o = req.headers.origin || '';
-  // RoomGlow space runs in sandbox iframe => Origin: null. Public link => muse.ai.
-  if (o === 'null' || /^https:\/\/([a-z0-9-]+\.)?muse\.ai$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o)) {
-    res.setHeader('Access-Control-Allow-Origin', o);
-    res.setHeader('Vary', 'Origin');
-  }
+  // No cookies/credentials on this API; rate limit is IP+device+global.
+  // Allow any origin: in-app WebView origin is not reliably null/muse.ai,
+  // and a narrow whitelist made the CORS preflight fail (Failed to fetch).
+  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Device-Id');
+  res.setHeader('Access-Control-Max-Age', '86400');
 }
 function json(res, code, obj) {
   const b = JSON.stringify(obj);
