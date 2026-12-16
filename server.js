@@ -46,11 +46,20 @@ const server = http.createServer((req, res) => {
     if (!prompt || !image.startsWith('data:image/')) return json(res, 400, { error: 'prompt and image required' });
 
     roll();
-    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    // Railway appends the real client IP last; earlier XFF entries are client-supplied and spoofable.
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
+    const ip = xff[xff.length - 1] || req.socket.remoteAddress || '';
     const device = String(req.headers['x-device-id'] || body.deviceId || '').slice(0, 64);
-    const id = ip + '|' + device;
+    // Limit by IP alone and by device alone: rotating either one must not reset the quota.
+    const ids = ['ip:' + ip];
+    if (device) ids.push('dev:' + device);
     if (globalCount >= GLOBAL_DAY) return json(res, 429, { error: 'daily quota reached, try tomorrow or use your own key' });
-    if ((counts.get(id) || 0) >= PER_DAY) return json(res, 429, { error: 'free trial used up today, use your own SenseNova key' });
+    if (ids.some(id => (counts.get(id) || 0) >= PER_DAY)) return json(res, 429, { error: 'free trial used up today, use your own SenseNova key' });
+    // Reserve before calling upstream so parallel requests cannot all pass the check;
+    // released again on failure so failed generations do not burn the trial.
+    ids.forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
+    globalCount++;
+    const release = () => { ids.forEach(id => counts.set(id, Math.max(0, (counts.get(id) || 1) - 1))); globalCount = Math.max(0, globalCount - 1); };
 
     try {
       const r = await fetch(UPSTREAM, {
@@ -63,12 +72,11 @@ const server = http.createServer((req, res) => {
         })
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) return json(res, 502, { error: 'upstream failed', status: r.status });
+      if (!r.ok) { release(); return json(res, 502, { error: 'upstream failed', status: r.status }); }
       const url = data && data.data && data.data[0] && data.data[0].url;
-      if (!url) return json(res, 502, { error: 'upstream no image' });
-      counts.set(id, (counts.get(id) || 0) + 1); globalCount++;
-      json(res, 200, { url, remainingToday: PER_DAY - counts.get(id) });
-    } catch { json(res, 502, { error: 'upstream unreachable' }); }
+      if (!url) { release(); return json(res, 502, { error: 'upstream no image' }); }
+      json(res, 200, { url, remainingToday: Math.max(0, PER_DAY - Math.max(...ids.map(id => counts.get(id) || 0))) });
+    } catch { release(); json(res, 502, { error: 'upstream unreachable' }); }
   });
 });
 server.listen(PORT, () => console.log('roomglow-proxy on', PORT));
