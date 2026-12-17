@@ -1,5 +1,7 @@
 // RoomGlow SenseNova proxy — key stays server-side (env only).
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
 const PORT = process.env.PORT || 8080;
 const KEY = process.env.SENSENOVA_API_KEY || '';
@@ -38,6 +40,19 @@ const server = http.createServer((req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (req.url === '/health') return json(res, 200, { ok: true, keyConfigured: !!KEY });
+  if (req.method === 'GET') {
+    const routes = { '/': 'index.html', '/index.html': 'index.html' };
+    const asset = /^\/assets\/([a-z]+\.jpg)$/.exec(req.url || '');
+    const file = routes[req.url] || (asset && path.join('assets', asset[1]));
+    if (file) {
+      const full = path.join(__dirname, 'public', file);
+      return fs.readFile(full, (err, data) => {
+        if (err) return json(res, 404, { error: 'not found' });
+        res.writeHead(200, { 'Content-Type': file.endsWith('.jpg') ? 'image/jpeg' : 'text/html; charset=utf-8', 'Cache-Control': file.endsWith('.jpg') ? 'public, max-age=86400' : 'no-cache' });
+        res.end(data);
+      });
+    }
+  }
   if (req.method !== 'POST' || !['/api/edit', '/api/prompt'].includes(req.url)) return json(res, 404, { error: 'not found' });
   if (!KEY) return json(res, 503, { error: 'proxy not configured' });
 
