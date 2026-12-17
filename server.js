@@ -29,6 +29,9 @@ function cors(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Device-Id');
   res.setHeader('Access-Control-Max-Age', '86400');
+  // Allow embedding in the Merry Shipmas app (feedback preview iframe).
+  // No X-Frame-Options: frame-ancestors is the modern control.
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://app.merryshipmas.com https://*.merryshipmas.com");
 }
 function json(res, code, obj) {
   const b = JSON.stringify(obj);
@@ -40,7 +43,7 @@ const server = http.createServer((req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (req.url === '/health') return json(res, 200, { ok: true, keyConfigured: !!KEY });
-  if (req.method === 'GET') {
+  if (req.method === 'GET' || req.method === 'HEAD') {
     const routes = { '/': 'index.html', '/index.html': 'index.html' };
     const asset = /^\/assets\/([a-z]+\.jpg)$/.exec(req.url || '');
     const file = routes[req.url] || (asset && path.join('assets', asset[1]));
@@ -48,8 +51,8 @@ const server = http.createServer((req, res) => {
       const full = path.join(__dirname, 'public', file);
       return fs.readFile(full, (err, data) => {
         if (err) return json(res, 404, { error: 'not found' });
-        res.writeHead(200, { 'Content-Type': file.endsWith('.jpg') ? 'image/jpeg' : 'text/html; charset=utf-8', 'Cache-Control': file.endsWith('.jpg') ? 'public, max-age=86400' : 'no-cache' });
-        res.end(data);
+        res.writeHead(200, { 'Content-Type': file.endsWith('.jpg') ? 'image/jpeg' : 'text/html; charset=utf-8', 'Cache-Control': file.endsWith('.jpg') ? 'public, max-age=86400' : 'no-cache', 'Content-Length': data.length });
+        res.end(req.method === 'HEAD' ? undefined : data);
       });
     }
   }
