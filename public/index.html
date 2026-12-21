@@ -728,8 +728,8 @@
                 <span class="big" aria-hidden="true">✦</span>
                 <span data-i18n="renderPlaceholder">Your photo-locked render will appear here — same room, new style.</span>
               </div>
-              <img id="renderBefore" alt="" hidden />
-              <img id="renderImg" class="after-img" alt="" hidden />
+              <img id="renderBefore" alt="" hidden draggable="false" />
+              <img id="renderImg" class="after-img" alt="" hidden draggable="false" />
               <span class="photo-tag" id="renderBeforeTag" hidden>Before</span>
               <span class="photo-tag right" id="renderAfterTag" hidden>After</span>
               <div class="compare-divider" id="compareDivider" hidden aria-hidden="true"><i>⇔</i></div>
@@ -844,11 +844,10 @@
         <h3 data-i18n="keysTitle">API &amp; keys</h3>
         <p class="panel-sub" data-i18n="keysSub">All API choices and key boxes live here, inside the render / video group. Fill in your own 商汤 SenseNova Key and Auto tries SenseNova direct first (unlimited, no trial used); other saved keys run next. With no key at all, Auto uses the built-in free trial — SenseNova via RoomGlow’s proxy, 3/day shared by image and video, no key in this page — and falls back to HF Photo-Mate v2 anonymous, labelled, if the trial route fails.</p>
         <div class="render-controls">
-          <div class="full privacy-box" data-i18n-html="privacyRender"><b>Privacy:</b> with your own SenseNova key, the room photo (long edge ≤1536px) — and the style reference image too, if you added one — is sent to SenseNova (token.sensenova.cn). With no key, the built-in free trial sends the room photo (long edge ≤1536px, reference image NOT sent) to RoomGlow’s proxy, which forwards it to SenseNova; the SenseNova key stays on the server and is never in this page. If the built-in trial fails, the HF Photo-Mate v2 fallback sends a ≤768px copy anonymously and labels it. With your own Pollinations key, the photo uploads <b>directly to Pollinations</b> (gen.pollinations.ai) and the result is a <b>public URL that expires after 30 days</b>. Before generating, the room photo (and the reference image, if added) is also sent to RoomGlow’s proxy for intent analysis that refines the prompt — this runs even with your own SenseNova key and never uses a free trial; if it fails, generation continues with the template prompt. Text-only APIs never receive your photo, and their space is <b>not</b> locked to it.</p>
+          <div class="full privacy-box" data-i18n-html="privacyRender"><b>Privacy:</b> with your own SenseNova key, the room photo (long edge ≤1536px) — and the style reference image too, if you added one — is sent to SenseNova (token.sensenova.cn). With no key, the built-in free trial sends the room photo (long edge ≤1536px, reference image NOT sent) to RoomGlow’s proxy, which forwards it to SenseNova; the SenseNova key stays on the server and is never in this page. If the built-in trial fails, the HF Photo-Mate v2 fallback sends a ≤768px copy anonymously and labels it. With your own Pollinations key, the photo uploads <b>directly to Pollinations</b> (gen.pollinations.ai) and the result is a <b>public URL that expires after 30 days</b>. Before generating, the room photo (and the reference image, if added) is also sent to RoomGlow’s proxy for intent analysis that refines the prompt — this runs even with your own SenseNova key and never uses a free trial; if it fails, generation continues with the template prompt. Text-only APIs never receive your photo, and their space is <b>not</b> locked to it.</div>
             <div class="api-grid" id="apiGrid" role="radiogroup" aria-label="Generation API" data-i18n-aria="routeSelectLabel"></div>
             <p class="api-why" data-i18n-html="routeWhy"><b>How generation is routed:</b> Auto order is <b>① SenseNova direct (only when you fill in your own 商汤 SenseNova Key; unlimited, no trial used)</b> → ② your other saved key routes (Pollinations kontext / HF Spaces with your token / Gemini, no trial deduction) → ③ with no key, the <b>built-in free trial: SenseNova via RoomGlow’s proxy, 3/day</b> shared by renders and videos — success uses 1, failure uses none — → ④ <b>HF Photo-Mate v2 anonymous</b> fallback if the built-in trial fails, labelled with the real reason. A route you pick yourself is used strictly; failures always report their real reason — no silent downgrade, and a text-only result is never passed off as locked.</p>
             <p class="control-note" id="routeStrictNote" role="status" aria-live="polite"></p>
-          </div>
           <div class="full token-panel" id="sensenovaPanel">
             <p class="control-label" data-i18n="sensenovaLabel">商汤 SenseNova Key (photo-locked, your key — Auto tries it first)</p>
             <p class="control-note" data-i18n-html="sensenovaNote">Fill in your own SenseNova key and the Auto route tries <b>SenseNova U1.6 Lite direct first</b> for renders and local edits, unlimited with no trial used; leave it blank (and no other key saved) and generation uses the <b>built-in free trial</b> — SenseNova via RoomGlow’s proxy, 3/day, the key stays on the server and is never in this page — falling back to HF Photo-Mate v2 anonymous, labelled, if the trial route fails. Your key is stored only in this browser’s local storage, sent only to SenseNova (token.sensenova.cn), and never written into this page’s code or prefilled. SenseNova does not make videos.</p>
@@ -3263,7 +3262,7 @@ function updateControlLabels(){
         '<span class="api-meta">'+meta+"</span></button>";
     }).join("");
   }
-  $("routeStrictNote").textContent=state.routePref==="auto"
+  var rsn=$("routeStrictNote");if(rsn)rsn.textContent=state.routePref==="auto"
     ?t().autoNote
     :t().strictNote(t().apiCards[state.routePref].name);
 }
@@ -4270,7 +4269,7 @@ function clearReference(silent){
     }
     stage.addEventListener("pointerdown",function(e){
       if($("compareDivider").hidden)return;
-      dragging=true;stage.setPointerCapture(e.pointerId);move(e);
+      dragging=true;e.preventDefault();try{stage.setPointerCapture(e.pointerId);}catch(_){}move(e);
     });
     stage.addEventListener("pointermove",function(e){if(dragging)move(e);});
     ["pointerup","pointercancel"].forEach(function(ev){
