@@ -115,6 +115,18 @@
   .style-card{border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:0;overflow:hidden;
     text-align:left;color:var(--ink);min-height:0}
   .style-card img{width:100%;height:76px;object-fit:cover;display:block}
+  .sc-media{position:relative;display:block;height:76px;overflow:hidden}
+  .sc-media img{position:relative;z-index:1;height:100%}
+  .sc-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:14px;color:#2b2118;text-shadow:0 1px 0 rgba(255,255,255,.55);padding:6px;text-align:center}
+  .hero-simple{padding:14px 2px 4px}
+  .hero-simple h1{font-size:clamp(26px,4vw,38px);margin:0 0 6px}
+  .hero-simple h1 em{font-style:italic;color:var(--amber)}
+  .hero-line{color:var(--muted);font-size:15.5px;margin:0;max-width:44em;line-height:1.55}
+  .next-hint{font-weight:800;font-size:13.5px;color:var(--amber);margin:10px 0 0}
+  .fold-note{margin:10px 0}
+  .fold-note summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);padding:4px 0}
+  .fold-note .privacy,.fold-note .panel-sub{margin-top:6px}
   .style-card .sc-body{padding:9px 11px 11px}
   .style-card .sc-name{font-weight:800;font-size:14.5px;display:block}
   .style-card .sc-tag{font-size:12px;color:var(--muted);display:block;margin-top:2px;line-height:1.35}
@@ -384,6 +396,7 @@
     .two-col{grid-template-columns:1fr}
     .style-grid{grid-template-columns:repeat(2,1fr)}
     .style-card img{height:84px}
+    .sc-media{height:84px}
     .render-grid{grid-template-columns:1fr;gap:28px}
     .render-actions .btn{flex:1 1 auto;justify-content:center}
   }
@@ -453,6 +466,7 @@
     .group{margin-bottom:16px}
     .style-grid{grid-template-columns:repeat(3,1fr);gap:8px}
     .style-card img{height:54px}
+    .sc-media{height:54px}
     .style-card .sc-body{padding:7px 8px 9px}
     .style-card .sc-name{font-size:13px}
     .style-card .sc-tag{font-size:11px}
@@ -504,6 +518,12 @@
     </div>
   </div>
 
+  <header class="hero-simple">
+    <h1 data-i18n-html="heroTitle">Your room, <em>reimagined</em> in one weekend.</h1>
+    <p class="hero-line" data-i18n="heroLine">Upload a room photo, pick a style and a budget — get a photo-locked makeover render plus a priced soft-furnishing list. Built-in free trial 3/day, no key needed.</p>
+    <p class="next-hint" data-i18n="nextHint">Start with group 1 below: upload your photo and pick a style ↓</p>
+  </header>
+
   <nav class="group-nav" aria-label="Function groups" data-i18n-aria="navLabel">
     <button type="button" data-group-btn="upload" aria-pressed="true" data-i18n="navUpload">1 · Photo &amp; reference</button>
     <button type="button" data-group-btn="budget" aria-pressed="false" data-i18n="navBudget">2 · Your budget</button>
@@ -533,12 +553,16 @@
           <input class="sr-only" id="fileInput" type="file" accept="image/*" />
           <button class="chip" type="button" id="sampleBtn" data-i18n="sampleBtn">Use sample room</button>
         </div>
+        <details class="fold-note"><summary data-i18n="privacySummary">Privacy: where your photo goes (tap to expand)</summary>
         <p class="privacy" data-i18n="privacy">Preview is local. For the photo-locked render, a compressed copy of your room photo is sent to the selected image service — SenseNova direct first when you fill in your own SenseNova key (with the reference image too, if you added one), then your other saved key routes, otherwise the built-in free trial (SenseNova via RoomGlow’s proxy, room photo only), falling back to HF Photo-Mate v2 anonymous if that fails — and you can switch photo sending off in group 3 (render / video). Before generating, the photo (and the reference image, if added) also goes to RoomGlow’s proxy for intent analysis that refines the prompt — even with your own SenseNova key, and it never uses a free trial. A style reference image is otherwise analysed locally, unless you add your own Gemini API key and leave Gemini analysis switched on.</p>
+        </details>
         <div class="ref-block">
           <p class="field-label" data-i18n="refLabel">Style reference image (optional)</p>
           <div class="ref-slot" data-ref-slot="studio"></div>
           <input class="sr-only" id="refInput" type="file" accept="image/*" />
+          <details class="fold-note"><summary data-i18n="refNoteSummary">How the reference image is used (tap to expand)</summary>
           <p class="privacy" data-i18n="refNote">Upload a reference and RoomGlow analyses its colours, furniture and layout, then rebuilds the plan, shopping list and render around it. Analysis is local unless you add your own Gemini API key in group 3 (render / video).</p>
+          </details>
         </div>
       </div>
       <div>
@@ -553,7 +577,9 @@
     </div>
       <div class="panel wide" id="refPanel" data-group="upload" style="margin-top:22px">
         <h3 data-i18n="refPanelTitle">Style reference image</h3>
+        <details class="fold-note"><summary data-i18n="refPanelSummary">What this analysis does (tap to expand)</summary>
         <p class="panel-sub" data-i18n="refPanelSub">The analysis of your reference image: colour palette, furniture, accessories and layout. Group 4 rebuilds the palette, shopping list, layout and lighting from it, and the render in group 3 matches it. Remove the reference and the plan returns to your chosen style.</p>
+        </details>
         <div class="ref-analysis" id="refAnalysis" hidden></div>
       </div>
   </section>
@@ -951,6 +977,11 @@
 var PW="pro"+"mpt";
 var I18N = {
   en:{shipmas:"A Merry Shipmas build · Dec 2026",
+    heroLine:"Upload a room photo, pick a style and a budget — get a photo-locked makeover render plus a priced soft-furnishing list. Built-in free trial 3/day, no key needed.",
+    nextHint:"Start with group 1 below: upload your photo and pick a style ↓",
+    privacySummary:"Privacy: where your photo goes (tap to expand)",
+    refNoteSummary:"How the reference image is used (tap to expand)",
+    refPanelSummary:"What this analysis does (tap to expand)",
     navLabel:"Function groups",navUpload:"1 · Photo & reference",navBudget:"2 · Your budget",navGenerate:"3 · Render / video",navPlan:"4 · Soft furnishing & budget list",
     goBudget:"Next: your budget →",goGenerate:"Skip to render / video →",goUpload:"← Back to photo & reference",goPlan:"See soft furnishing & budget list →",
     budgetSectionLabel:"Your budget",budgetTitle:"Your budget",
@@ -1198,6 +1229,11 @@ var I18N = {
     lightingSub:function(k){return "Three layers — ambient, task, accent — all around "+k+" so colours stay true in the evening.";}
   },
   zh:{shipmas:"Merry Shipmas 参赛作品 · 2026 年 12 月",
+    heroLine:"上传一张房间照片，选好风格和预算——拿到照片锁定的改造效果图和带价格的软装清单。内置免费体验 3 次/天，无需填 Key。",
+    nextHint:"从下方 ① 组开始：上传照片、选风格 ↓",
+    privacySummary:"隐私说明：照片会发到哪里（点开看）",
+    refNoteSummary:"参考图怎么用（点开看）",
+    refPanelSummary:"这份分析有什么用（点开看）",
     navLabel:"功能分组",navUpload:"① 上传照片与参考图",navBudget:"② 心里预算",navGenerate:"③ 生成效果图/视频",navPlan:"④ 软装配饰方案及预算清单",
     goBudget:"下一步：心里预算 →",goGenerate:"直接去生成效果图/视频 →",goUpload:"← 返回上传照片与参考图",goPlan:"看软装配饰方案及预算清单 →",
     budgetSectionLabel:"心里预算",budgetTitle:"心里预算",
@@ -1799,7 +1835,10 @@ function renderControls(){
     b.type="button";b.className="style-card";
     b.setAttribute("aria-pressed",s.id===state.style?"true":"false");
     var dots=s.palette.map(function(c){return '<i style="background:'+c[0]+'"></i>';}).join("");
-    b.innerHTML='<img src="'+s.img+'" alt="'+esc(L(s.name))+'" loading="lazy" />'+
+    var grad='linear-gradient(135deg,'+s.palette[0][0]+' 0%,'+s.palette[2][0]+' 55%,'+s.palette[4][0]+' 100%)';
+    b.innerHTML='<span class="sc-media" style="background:'+grad+'">'+
+      '<span class="sc-fallback" aria-hidden="true">'+esc(L(s.name))+'</span>'+
+      '<img src="'+s.img+'" alt="'+esc(L(s.name))+'" loading="eager" decoding="async" onerror="this.style.display=\'none\'" /></span>'+
       '<span class="sc-body"><span class="sc-name">'+esc(L(s.name))+'</span>'+
       '<span class="sc-tag">'+esc(L(s.tag))+'</span>'+
       '<span class="sc-dots">'+dots+'</span></span>';
