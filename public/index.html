@@ -203,7 +203,7 @@
   .kelvin-scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:600}
   /* render + video */
   [hidden]{display:none!important}
-  .render-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:26px;align-items:start}
+  .render-grid{display:grid;grid-template-columns:1.65fr .8fr;gap:26px;align-items:start}
   .render-h{font-size:17px;font-weight:800;margin:0 0 6px}
   .render-note{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 14px}
   .render-stage{position:relative;border-radius:16px;overflow:hidden;background:var(--surface2);
@@ -340,6 +340,19 @@
     line-height:1.55;margin:0 0 14px}
   .render-hint b{color:var(--berry)}
   .render-stage .after-img{clip-path:inset(0 0 0 var(--rsplit,50%))}
+  .render-stage.compare-on{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+  .compare-divider{position:absolute;top:0;bottom:0;left:var(--rsplit,50%);width:3px;margin-left:-1.5px;
+    background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 14px rgba(0,0,0,.35);z-index:4;pointer-events:none}
+  .compare-divider i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;
+    border-radius:50%;background:#fff;color:#223;display:flex;align-items:center;justify-content:center;
+    font-style:normal;font-weight:800;font-size:17px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .shop-links{display:block;margin-top:5px;font-size:12.5px}
+  .shop-links a{color:var(--amber);font-weight:700;text-decoration:none;margin-right:12px}
+  .shop-links a:hover{text-decoration:underline}
+  .wall-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .wall-row input[type=color]{width:52px;height:40px;border:1px solid var(--line);border-radius:10px;
+    background:var(--surface);padding:3px;cursor:pointer}
+  .wall-hex{font-weight:800;font-variant-numeric:tabular-nums}
   .render-compare{width:100%;margin:12px 0 2px;accent-color:var(--amber);height:36px}
   .render-error span{max-width:34em}
   @media (max-width:860px){
@@ -622,6 +635,13 @@
         <p class="panel-sub" data-i18n="paletteSub">60–30–10 rule: mostly the base, a third supporting, a tenth accent. Tap any swatch to copy its hex code.</p>
         <div class="palette-bar" id="paletteBar" aria-hidden="true"></div>
         <div class="swatches" id="swatches"></div>
+        <div class="wall-row">
+          <label for="wallColor" data-i18n="wallColorLabel" style="font-weight:800;font-size:14px">Wall colour</label>
+          <input type="color" id="wallColor" value="#f5f1e8" />
+          <span class="wall-hex" id="wallHex"></span>
+          <button class="btn btn-ghost" type="button" id="wallClearBtn" data-i18n="wallClearBtn" hidden>Use style colour</button>
+          <span style="color:var(--muted);font-size:13px" data-i18n="wallColorNote">Pick a wall colour — palette, plan and render prompt follow it.</span>
+        </div>
       </div>
       <div class="panel wide" data-group="plan">
         <h3 data-i18n="shopTitle">Shopping list &amp; budget split</h3>
@@ -686,6 +706,7 @@
               <img id="renderImg" class="after-img" alt="" hidden />
               <span class="photo-tag" id="renderBeforeTag" hidden>Before</span>
               <span class="photo-tag right" id="renderAfterTag" hidden>After</span>
+              <div class="compare-divider" id="compareDivider" hidden aria-hidden="true"><i>⇔</i></div>
               <div class="render-placeholder" id="renderLoading" hidden>
                 <span class="spinner" aria-hidden="true"></span>
                 <span id="renderLoadingText" role="status" aria-live="polite"></span>
@@ -714,6 +735,8 @@
               <button class="btn btn-primary" type="button" id="renderBtn" data-i18n="renderBtn">✦ Generate render</button>
               <button class="btn btn-ghost" type="button" id="regenBtn" data-i18n="regenBtn" disabled>↻ New variation</button>
               <button class="btn btn-ghost" type="button" id="downloadImgBtn" data-i18n="downloadImgBtn" disabled>Download full-size image</button>
+              <button class="btn btn-ghost" type="button" id="saveCompareBtn" data-i18n="saveCompareBtn" disabled>Save before/after</button>
+              <button class="btn btn-ghost" type="button" id="shareCompareBtn" data-i18n="shareCompareBtn" disabled>Share before/after</button>
             </div>
           </div>
           <div>
@@ -984,7 +1007,7 @@ var I18N = {
     renderImgNote:"Auto route order: ① your own 商汤 SenseNova Key direct first when filled in (unlimited, no trial used; failure falls back and says why) → ② your other saved key routes (Pollinations kontext, HF Spaces with your token, Gemini; no trial deduction) → ③ with no key, the built-in free trial: SenseNova via RoomGlow’s proxy, 3/day (success uses 1, failure none) → ④ HF Photo-Mate v2 anonymous fallback if the built-in trial fails, labelled. A route you pick yourself is used strictly. Drag the slider to compare with your photo.",
     renderPlaceholder:"Your render will appear here. Locked routes keep the same room; a text-only fallback is labelled NOT locked.",
     renderError:"Generation failed — the free image service may be busy or rate-limited (about one image every 45 seconds). Wait a bit and retry.",
-    retryBtn:"Retry",renderBtn:"✦ Generate render (locked routes first)",regenBtn:"↻ Regenerate (new seed)",downloadImgBtn:"Download full-size image",
+    retryBtn:"Retry",renderBtn:"✦ Generate render (locked routes first)",regenBtn:"↻ Regenerate (new seed)",downloadImgBtn:"Download full-size image",saveCompareBtn:"Save before/after",shareCompareBtn:"Share before/after",compareSaved:"Before/after image saved ✓",compareShared:"Shared ✓",compareFail:"Could not build the before/after image — download the full-size image instead.",wallColorLabel:"Wall colour",wallClearBtn:"Use style colour",wallColorNote:"Pick a wall colour — palette, plan and render prompt follow it.",customWall:"Your wall colour",shopSearch:"Search to buy",
     videoTitle:"Render video · vertical 720×960 · 8s",
     videoSub:"Opens on your original photo, holds, then a wipe + crossfade transition reveals the render, followed by a slow Ken Burns pan & zoom — with style title and palette bar. Gentle instrumental music is mixed in (toggle below). Works with any render, photo-locked or text-only. Vertical format suits phone sharing; exports as WebM in Chrome. With no key saved, a successful video uses 1 free trial (shared with renders).",
     videoPlaceholder:"Your video preview will appear here. No render yet? It uses your photo or the sample room.",
@@ -1231,7 +1254,7 @@ var I18N = {
     renderImgNote:"自动路线顺序：① 填了你自己的商汤 SenseNova Key 时优先直连商汤（不限次、不扣体验次数；失败自动降级并显示原因）→ ② 你其它已保存的密钥路线（Pollinations kontext、带你令牌的 HF 空间、Gemini；不扣体验次数）→ ③ 没填密钥时走内置免费体验：经后端代理调用商汤 SenseNova，3 次/天（成功扣 1 次、失败不扣）→ ④ 内置失败时降级 HF Photo-Mate v2 匿名兜底并标注原因。自己选定的接口严格执行。拖动滑杆与原照片对比。",
     renderPlaceholder:"效果图会出现在这里。锁定路线保持同一个房间；纯文字降级会标注未锁定。",
     renderError:"生成失败——免费生图服务可能正忙或触发限流（约每 45 秒一张）。稍等一会儿再重试。",
-    retryBtn:"重试",renderBtn:"✦ 一键生成效果图（优先锁定）",regenBtn:"↻ 重新生成（换种子）",downloadImgBtn:"下载原图",
+    retryBtn:"重试",renderBtn:"✦ 一键生成效果图（优先锁定）",regenBtn:"↻ 重新生成（换种子）",downloadImgBtn:"下载原图",saveCompareBtn:"保存前后对比图",shareCompareBtn:"分享前后对比图",compareSaved:"前后对比图已保存 ✓",compareShared:"已分享 ✓",compareFail:"对比图生成失败，请改用下载原图。",wallColorLabel:"墙面颜色",wallClearBtn:"恢复风格色",wallColorNote:"选一个墙色，配色板、方案和生成提示词都会跟随。",customWall:"你选的墙色",shopSearch:"搜索购买",
     videoTitle:"效果图视频 · 竖版 720×960 · 8 秒",
     videoSub:"先停留在你的原图上，再以擦除+交叉淡化转场切到效果图，之后缓慢推镜摇移，带风格标题和配色条，并配轻柔纯音乐（下方开关可关）。照片锁定或纯文字生成的效果图都带转场。竖版适合手机分享；Chrome 浏览器导出 WebM，导出文件同样含转场和音乐。没填密钥时，成功生成视频扣 1 次免费体验（与效果图共用）。",
     videoPlaceholder:"视频预览会出现在这里。还没生成效果图？会用你的照片或示例图制作。",
@@ -1610,7 +1633,7 @@ var BUDGET_CHIPS=[[400,"Refresh","轻刷新"],[1200,"Cozy upgrade","温馨升级
 var state={lang:"en",promptLang:"en",room:"living",style:"scandi",budget:1200,area:22,light:"mixed",pains:{},renter:false,mood:"cool",accentIdx:0,photo:"assets/sample.jpg",isSample:true,
   photoConfirmed:false,sendPhoto:true,routePref:"auto",structure:1,styleStrength:1,guidance:2.5,steps:28,
   refPalette:[],refSrc:null,refDataUrl:null,refAnalysis:null,refAnalyzing:false,
-  refGeminiFailed:false,sendRefToGemini:true};
+  refGeminiFailed:false,sendRefToGemini:true,wallColor:null};
 var NEGATIVE="CGI, 3D render, illustration, cartoon, blurry, soft focus, low quality, warped furniture, melted objects, transparent furniture, floating decor, plastic sofa, overexposed windows, blown-out white windows, distorted perspective, crooked bent lines, symmetrical showroom, staged showroom look, distorted, deformed, extra windows, extra doors, changed layout, duplicate furniture, floating objects, watermark, text, logo";
 var NEGATIVE_ZH="电脑合成感、三维渲染、插画、卡通、模糊、失焦、低画质、家具弯曲变形、物体融化、家具透明、装饰悬浮漂移、塑料感沙发、窗户过曝、窗户白成一片、透视扭曲、线条弯曲歪斜、过度对称的样板间、摆拍样板间感、扭曲、变形、多余的窗户、多余的门、布局被改变、家具重复、物体悬浮、水印、文字、标志";
 /* anti-fake realism block, distilled from a too-CGI render: blurry, blown-out
@@ -1840,6 +1863,10 @@ function buildPlan(){
       if(i===4)return{hex:accent[0],name:zh?accent[2]:accent[1],role:zh?c[4]:c[3],share:10};
       return{hex:c[0],name:zh?c[2]:c[1],role:zh?c[4]:c[3],share:[45,25,15,5,10][i]};
     });
+  if(state.wallColor&&palette.length){
+    palette[0]={hex:state.wallColor,name:zh?"你选的墙色":"Your wall colour",
+      role:palette[0].role,share:palette[0].share};
+  }
   var mat=ref?ref.furniture.map(function(f){return zh?f.materialZh:f.materialEn;})
       .filter(function(v,i,a){return a.indexOf(v)===i;}).slice(0,4).join(zh?"、":", ")
     :L(s.materials);
@@ -1971,6 +1998,10 @@ function buildPlan(){
       promptTextZh:"参考图的风格（"+ref.styleZh+"）",
       materials:[matsEn,matsZh]});
   }
+  if(state.wallColor){
+    paletteEn+=", walls painted exactly "+state.wallColor;
+    paletteZh+="，墙面刷成 "+state.wallColor;
+  }
   var imagePrompt=composeLockedPrompt(promptStyle,paletteEn);
   var imagePromptZh=composeLockedPromptZh(promptStyle,paletteZh);
   var negative=NEGATIVE;
@@ -2038,7 +2069,11 @@ function renderPlan(){
     return '<li><span class="shop-dot" style="background:'+barColors[i%barColors.length]+'"></span>'+
       '<span><span class="shop-name">'+esc(it.name)+'</span>'+
       '<span class="tag '+(it.must?"tag-must":"tag-nice")+'">'+(it.must?t().must:t().nice)+'</span>'+
-      '<span class="shop-spec" style="display:block">'+esc(it.spec)+'</span></span>'+
+      '<span class="shop-spec" style="display:block">'+esc(it.spec)+'</span>'+
+      '<span class="shop-links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&q='+
+        encodeURIComponent(it.name)+'">'+esc(t().shopSearch)+' ↗</a>'+
+      '<a target="_blank" rel="noopener" href="https://s.taobao.com/search?q='+
+        encodeURIComponent(it.name)+'">淘宝 ↗</a></span></span>'+
       '<span class="shop-price">'+money(it.amount)+'<small>'+it.pct+'% · ≈ ¥'+cny(it.amount).toLocaleString()+'</small></span></li>';
   }).join("");
   $("layoutList").innerHTML=plan.layout.map(function(x){return "<li>"+bold(x)+"</li>";}).join("");
@@ -2725,6 +2760,30 @@ function routeProxy(prompt,photo,deadline){
    key (the analysis key stays server-side) — and never deducts a free
    trial. Any failure throws with its real reason; the caller falls
    back to the template wording and keeps generating, never blocks. */
+/* Loose model-output parsing (feedback fix): models wrap JSON in code
+   fences, prose, trailing commas or truncate it. Never throw a raw
+   parse error at the user — extract what is usable, else fall back. */
+function looseJson(text){
+  var raw=String(text||"").trim();
+  if(!raw)return null;
+  var candidates=[raw];
+  var fence=raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if(fence)candidates.push(fence[1].trim());
+  var a=raw.indexOf("{"),b=raw.lastIndexOf("}");
+  if(a>=0&&b>a)candidates.push(raw.slice(a,b+1));
+  for(var i=0;i<candidates.length;i++){
+    var c=candidates[i];
+    try{return JSON.parse(c);}catch(e){}
+    try{return JSON.parse(c.replace(/,\s*([}\]])/g,"$1"));}catch(e){}
+  }
+  /* truncated / malformed: salvage known string fields by regex */
+  var out={},found=false;
+  ["intent","prompt","styleNameEn","styleNameZh"].forEach(function(k){
+    var m=raw.match(new RegExp('"'+k+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*?)(?:"|\\s*[,}]|\\s*$)'));
+    if(m){try{out[k]=JSON.parse('"'+m[1]+'"');}catch(e){out[k]=m[1];}found=true;}
+  });
+  return found?out:null;
+}
 function analyzeIntent(photo,wish,includeRef){
   var deviceId=getDeviceId();
   var payload={image:"data:image/jpeg;base64,"+photo.base64,wish:wish||"",
@@ -2737,9 +2796,21 @@ function analyzeIntent(photo,wish,includeRef){
     body:JSON.stringify(payload)
   },INTENT_TIMEOUT_MS).then(function(res){
     if(!res.ok)return httpError(res);
-    return res.json().catch(function(){throw makeErr("bad");});
-  }).then(function(data){
-    var refinedText=data&&typeof data[PW]==="string"?data[PW].trim():"";
+    return res.text();
+  }).then(function(text){
+    var data=looseJson(text);
+    var refinedText="";
+    if(data){
+      var v=data[PW]||data.prompt||data.refinedPrompt||
+        (data.result&&(data.result[PW]||data.result.prompt));
+      if(typeof v==="string")refinedText=v.trim();
+    }
+    if(!refinedText){
+      /* plain-text model reply: use it as the refined wording when it
+         reads like prose, not a broken JSON blob */
+      var plain=String(text||"").replace(/```(?:json)?/gi,"").trim();
+      if(plain&&plain.charAt(0)!=="{"&&plain.length>20)refinedText=plain.slice(0,2000);
+    }
     if(!refinedText)throw makeErr("bad");
     return{intent:(data&&typeof data.intent==="string")?data.intent.trim():"",refined:refinedText};
   });
@@ -3193,6 +3264,9 @@ function updateRenderUI(){
     if($(id))$(id).disabled=renderState.busy;
   });
   $("downloadImgBtn").disabled=renderState.busy||!renderState.url;
+  var canCompare=!renderState.busy&&!!renderState.url&&!!renderState.beforeSrc;
+  if($("saveCompareBtn"))$("saveCompareBtn").disabled=!canCompare;
+  if($("shareCompareBtn"))$("shareCompareBtn").disabled=!canCompare;
   $("renderBtn").textContent=route==="auto"?t().renderBtn:t().renderBtnFor(t().apiCards[route].name);
   var hintBase=exhausted?"exhausted":needPhoto?"need":conflict?"conflict":noToken?"token"
     :(route==="flux"||route==="turbo")?"text"
@@ -3294,10 +3368,85 @@ function showRenderResult(){
   $("renderBeforeTag").hidden=!locked;
   $("renderAfterTag").hidden=!locked;
   $("renderCompare").hidden=!locked;
+  $("compareDivider").hidden=!locked;
+  $("renderStage").classList.toggle("compare-on",!!locked);
   if(locked){
     $("renderCompare").value=50;
     $("renderStage").style.setProperty("--rsplit","50%");
   }
+}
+function setCompareSplit(pct){
+  pct=Math.max(0,Math.min(100,pct));
+  $("renderStage").style.setProperty("--rsplit",pct+"%");
+  $("renderCompare").value=pct;
+}
+function scrollRenderIntoView(){
+  var stage=$("renderStage");if(!stage)return;
+  requestAnimationFrame(function(){
+    stage.scrollIntoView({behavior:"smooth",block:"center"});
+  });
+}
+/* Compose a shareable before/after image at the current slider split. */
+function buildCompareCanvas(){
+  return new Promise(function(resolve,reject){
+    if(!renderState.url||!renderState.beforeSrc){reject(new Error("no compare"));return;}
+    var split=Number($("renderCompare").value||50)/100;
+    function load(src){return new Promise(function(res,rej){
+      var im=new Image();
+      if(!/^(data:|blob:)/.test(src))im.crossOrigin="anonymous";
+      im.onload=function(){res(im);};im.onerror=rej;im.src=src;
+    });}
+    Promise.all([load(renderState.beforeSrc),load(renderState.blobUrl||renderState.url)])
+    .then(function(imgs){
+      var before=imgs[0],after=imgs[1];
+      var W=1200,H=Math.round(W*3/4);
+      var canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+      var ctx=canvas.getContext("2d");
+      function cover(im,x0,x1){
+        var scale=Math.max(W/im.naturalWidth,H/im.naturalHeight);
+        var dw=im.naturalWidth*scale,dh=im.naturalHeight*scale;
+        ctx.save();ctx.beginPath();ctx.rect(x0,0,x1-x0,H);ctx.clip();
+        ctx.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh);ctx.restore();
+      }
+      cover(before,0,W*split);cover(after,W*split,W);
+      ctx.fillStyle="#fff";ctx.fillRect(W*split-2,0,4,H);
+      ctx.font="700 34px sans-serif";
+      function tag(text,x,align){
+        ctx.textAlign=align;
+        var w=ctx.measureText(text).width+36;
+        ctx.fillStyle="rgba(20,30,25,.66)";
+        var bx=align==="left"?x:x-w;
+        ctx.beginPath();ctx.roundRect(bx,24,w,54,27);ctx.fill();
+        ctx.fillStyle="#fdf6e9";ctx.fillText(text,align==="left"?x+18:x-18,62);
+      }
+      tag(t().beforeTag,24,"left");tag(t().afterTag,W-24,"right");
+      canvas.toBlob(function(blob){
+        if(blob)resolve(blob);else reject(new Error("toBlob"));
+      },"image/jpeg",0.92);
+    },reject);
+  });
+}
+function saveCompare(){
+  buildCompareCanvas().then(function(blob){
+    var url=URL.createObjectURL(blob);
+    downloadBlobUrl(url,"roomglow-before-after.jpg",t().compareSaved);
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  },function(){toast(t().compareFail);});
+}
+function shareCompare(){
+  buildCompareCanvas().then(function(blob){
+    var file=new File([blob],"roomglow-before-after.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      return navigator.share({files:[file],title:"RoomGlow before / after"})
+        .then(function(){toast(t().compareShared);});
+    }
+    var url=URL.createObjectURL(blob);
+    downloadBlobUrl(url,"roomglow-before-after.jpg",t().compareSaved);
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  }).catch(function(e){
+    if(e&&e.name==="AbortError")return;
+    toast(t().compareFail);
+  });
 }
 
 function generateRender(opts){
@@ -3407,6 +3556,8 @@ function generateRender(opts){
   $("renderBeforeTag").hidden=true;
   $("renderAfterTag").hidden=true;
   $("renderCompare").hidden=true;
+  $("compareDivider").hidden=true;
+  $("renderStage").classList.remove("compare-on");
   $("renderLoading").hidden=false;
   $("renderProgress").hidden=false;
   $("renderCaption").textContent="";
@@ -3495,6 +3646,7 @@ function generateRender(opts){
             renderState.trialLeft=syncTrialRemaining(result.remainingToday);
           showRenderResult();
           finish();
+          scrollRenderIntoView();
           if(typeof saveRenderToHistory==="function")
             saveRenderToHistory(localOpts?localOpts.note:"",!!localOpts);
           if(typeof syncEditorWithRender==="function")syncEditorWithRender();
@@ -3849,9 +4001,10 @@ function analyzeWithGemini(){
         var cand=data&&data.candidates&&data.candidates[0];
         var parts=cand&&cand.content&&cand.content.parts;
         if(!parts||!parts.length)throw makeErr("bad");
-        var text=parts.map(function(p){return p.text||"";}).join("")
-          .replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
-        return JSON.parse(text);
+        var text=parts.map(function(p){return p.text||"";}).join("");
+        var parsed=looseJson(text);
+        if(!parsed)throw makeErr("bad");
+        return parsed;
       });
     });
   });
@@ -4068,7 +4221,34 @@ function clearReference(silent){
     updateControlLabels();updateRenderUI();
   });
   $("renderCompare").addEventListener("input",function(e){
-    $("renderStage").style.setProperty("--rsplit",e.target.value+"%");
+    setCompareSplit(Number(e.target.value));
+  });
+  (function(){
+    var stage=$("renderStage"),dragging=false;
+    function move(e){
+      var r=stage.getBoundingClientRect();
+      if(r.width)setCompareSplit((e.clientX-r.left)/r.width*100);
+    }
+    stage.addEventListener("pointerdown",function(e){
+      if($("compareDivider").hidden)return;
+      dragging=true;stage.setPointerCapture(e.pointerId);move(e);
+    });
+    stage.addEventListener("pointermove",function(e){if(dragging)move(e);});
+    ["pointerup","pointercancel"].forEach(function(ev){
+      stage.addEventListener(ev,function(){dragging=false;});
+    });
+  })();
+  $("saveCompareBtn").addEventListener("click",saveCompare);
+  $("shareCompareBtn").addEventListener("click",shareCompare);
+  $("wallColor").addEventListener("input",function(e){
+    state.wallColor=e.target.value;
+    $("wallHex").textContent=e.target.value.toUpperCase();
+    $("wallClearBtn").hidden=false;
+    renderPlan();
+  });
+  $("wallClearBtn").addEventListener("click",function(){
+    state.wallColor=null;$("wallHex").textContent="";
+    $("wallClearBtn").hidden=true;renderPlan();
   });
   try{
     var savedGemini=localStorage.getItem(GEMINI_KEY);
