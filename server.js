@@ -30,7 +30,6 @@ function cors(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Device-Id');
   res.setHeader('Access-Control-Max-Age', '86400');
   // Allow embedding in the Merry Shipmas app (feedback preview iframe).
-  // No X-Frame-Options: frame-ancestors is the modern control.
   res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://app.merryshipmas.com https://*.merryshipmas.com");
 }
 function json(res, code, obj) {
@@ -97,10 +96,36 @@ const server = http.createServer((req, res) => {
         });
         const data = await r.json().catch(() => ({}));
         if (!r.ok) { promptGlobal--; return json(res, 502, { error: 'analysis upstream failed', status: r.status }); }
-        const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '';
-        let parsed = null;
-        try { parsed = JSON.parse(String(text).replace(/^```json\s*|\s*```$/g, '')); } catch {}
-        const finalPrompt = String((parsed && parsed.prompt) || text || '').trim().slice(0, 2000);
+        let rawContent = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '';
+        if (Array.isArray(rawContent)) rawContent = rawContent.map(p => (p && (p.text || p.content)) || '').join('');
+        const text = String(rawContent || '');
+        // Loose parse: fences anywhere, prose around JSON, trailing commas,
+        // truncated output. A parse miss must never surface as an error —
+        // salvage fields, else use plain prose, else let client fall back.
+        const looseParse = (raw) => {
+          const candidates = [raw.trim()];
+          const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+          if (fence) candidates.push(fence[1].trim());
+          const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+          if (a >= 0 && b > a) candidates.push(raw.slice(a, b + 1));
+          for (const c of candidates) {
+            try { return JSON.parse(c); } catch {}
+            try { return JSON.parse(c.replace(/,\s*([}\]])/g, '$1')); } catch {}
+          }
+          const out = {}; let found = false;
+          for (const k of ['intent', 'prompt']) {
+            const m = raw.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*?)(?:"|\\s*[,}]|\\s*$)'));
+            if (m) { try { out[k] = JSON.parse('"' + m[1] + '"'); } catch { out[k] = m[1]; } found = true; }
+          }
+          return found ? out : null;
+        };
+        const parsed = looseParse(text);
+        let finalPrompt = String((parsed && (parsed.prompt || parsed.refinedPrompt)) || '').trim();
+        if (!finalPrompt) {
+          const plain = text.replace(/```(?:json)?/gi, '').trim();
+          if (plain && !plain.startsWith('{') && plain.length > 20) finalPrompt = plain;
+        }
+        finalPrompt = finalPrompt.slice(0, 2000);
         if (!finalPrompt) { promptGlobal--; return json(res, 502, { error: 'analysis empty' }); }
         return json(res, 200, { prompt: finalPrompt, intent: String((parsed && parsed.intent) || '').slice(0, 200) });
       } catch { promptGlobal--; return json(res, 502, { error: 'analysis unreachable' }); }
